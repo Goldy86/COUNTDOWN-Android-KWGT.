@@ -1,0 +1,24 @@
+ИСТОЧНИК ПЕРЕМЕННЫХ: countdown
+
+Название события:
+$br(countdown, event_title)$
+
+Дата и время (ISO 8601):
+$br(countdown, event_date)$
+
+Unix timestamp (секунды):
+$br(countdown, event_timestamp)$
+
+Цвет темы:
+$br(countdown, event_color)$
+
+Есть ближайшее будущее событие (1 или 0):
+$br(countdown, has_event)$
+
+Для обратного отсчёта в KWGT можно использовать timestamp:
+$br(countdown, event_timestamp)$
+
+COUNTDOWN отправляет ближайшее будущее событие раз в 2 секунды,
+а также при первом запуске/загрузке страницы. Сам пресет KWGT
+создаётся в KWGT вручную: приложение не может автоматически
+создать или установить пресет в KWGT.
