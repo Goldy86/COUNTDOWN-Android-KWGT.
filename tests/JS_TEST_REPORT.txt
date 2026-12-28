@@ -1,0 +1,5 @@
+PASS: nearest future event
+PASS: timestamp
+PASS: theme color and has_event
+PASS: no future event
+PASS: malformed localStorage fallback
