@@ -88,6 +88,14 @@ class CountdownKwgtSync(
             putExtra(EXTRA_VAR_VALUE_ARRAY, values)
         }
         appContext.sendBroadcast(intent)
+        val timestamp = data.optString("event_timestamp", "0").toLongOrNull() ?: 0L
+        CountdownWidgetProvider.saveAndRefresh(
+            appContext,
+            data.optString("event_title", ""),
+            data.optString("event_date", ""),
+            timestamp,
+            data.optString("has_event", "0") == "1"
+        )
     }
 
     private companion object {
