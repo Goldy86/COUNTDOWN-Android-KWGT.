@@ -103,7 +103,7 @@ class CountdownKwgtSync(
     }
 
     private companion object {
-        const val POLL_INTERVAL_MS = 2_000L
+        const val POLL_INTERVAL_MS = 1_000L
         const val ACTION_SEND_VAR = "org.kustom.action.SEND_VAR"
         const val EXTRA_EXT_NAME = "org.kustom.action.EXT_NAME"
         const val EXTRA_VAR_NAME_ARRAY = "org.kustom.action.VAR_NAME_ARRAY"
