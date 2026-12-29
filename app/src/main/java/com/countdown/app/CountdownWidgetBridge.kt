@@ -3,9 +3,11 @@ package com.countdown.app
 import android.content.Context
 import android.webkit.JavascriptInterface
 import android.util.Base64
-import org.json.JSONObject
 
-class CountdownWidgetBridge(context: Context) {
+class CountdownWidgetBridge(
+    context: Context,
+    private val onHelpRequested: () -> Unit
+) {
     private val appContext = context.applicationContext
 
     @JavascriptInterface
@@ -21,5 +23,10 @@ class CountdownWidgetBridge(context: Context) {
     @JavascriptInterface
     fun clearPhoto() {
         CountdownWidgetProvider.clearPhoto(appContext)
+    }
+
+    @JavascriptInterface
+    fun showWidgetHelp() {
+        onHelpRequested()
     }
 }
