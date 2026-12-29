@@ -1,6 +1,7 @@
 package com.countdown.app
 
 import android.app.Activity
+import android.app.AlertDialog
 import android.content.Intent
 import android.net.Uri
 import android.os.Bundle
@@ -34,7 +35,7 @@ class MainActivity : ComponentActivity() {
         super.onCreate(savedInstanceState)
 
         webView = WebView(this)
-        webView.addJavascriptInterface(CountdownWidgetBridge(this), "CountdownWidgetBridge")
+        webView.addJavascriptInterface(CountdownWidgetBridge(this) { runOnUiThread { showWidgetHelp() } }, "CountdownWidgetBridge")
         setContentView(webView)
 
         val assetLoader = WebViewAssetLoader.Builder()
@@ -59,6 +60,7 @@ class MainActivity : ComponentActivity() {
             override fun onPageFinished(view: WebView, url: String) {
                 super.onPageFinished(view, url)
                 kwgtSync.start()
+                view.evaluateJavascript(WIDGET_HELP_BUTTON_JS, null)
             }
         }
 
@@ -88,6 +90,47 @@ class MainActivity : ComponentActivity() {
 
         kwgtSync = CountdownKwgtSync(this, webView)
         webView.loadUrl("https://appassets.androidplatform.net/assets/index.html")
+    }
+
+
+    private fun showWidgetHelp() {
+        val brands = arrayOf("Huawei", "HONOR", "Google Pixel", "Samsung", "Xiaomi и другие Android")
+        val instructions = arrayOf(
+            "1. Открой главный экран.\n2. Удерживай палец на пустом месте или сведи два пальца.\n3. Выбери «Виджеты».\n4. Найди COUNTDOWN.\n5. Удерживай нужный размер и перетащи на экран.",
+            "1. На главном экране удерживай пустое место.\n2. Нажми «Виджеты».\n3. Найди COUNTDOWN.\n4. Перетащи виджет на рабочий стол.\n5. При необходимости измени его размер.",
+            "1. Удерживай пустое место на главном экране.\n2. Нажми «Виджеты».\n3. Найди COUNTDOWN в списке приложений.\n4. Удерживай виджет и перетащи его на экран.",
+            "1. Удерживай пустое место на главном экране.\n2. Нажми «Виджеты».\n3. Найди COUNTDOWN.\n4. Выбери виджет и нажми «Добавить» или перетащи его на экран.",
+            "1. Удерживай пустое место на главном экране или сведи два пальца.\n2. Открой раздел «Виджеты».\n3. Найди COUNTDOWN.\n4. Перетащи виджет на рабочий стол."
+        )
+        AlertDialog.Builder(this)
+            .setTitle("Как добавить виджет")
+            .setItems(brands) { _, which ->
+                AlertDialog.Builder(this)
+                    .setTitle("COUNTDOWN · ${brands[which]}")
+                    .setMessage(instructions[which] + "\n\nЕсли COUNTDOWN не отображается в списке, проверь, что установлена последняя версия приложения.")
+                    .setPositiveButton("Понятно", null)
+                    .show()
+            }
+            .setNegativeButton("Закрыть", null)
+            .show()
+    }
+
+    private companion object {
+        val WIDGET_HELP_BUTTON_JS = """
+            (function () {
+              if (document.getElementById('countdown-widget-help')) return;
+              var button = document.createElement('button');
+              button.id = 'countdown-widget-help';
+              button.type = 'button';
+              button.textContent = '＋ Добавить виджет';
+              button.setAttribute('aria-label', 'Инструкция по добавлению виджета COUNTDOWN');
+              button.style.cssText = 'position:fixed;right:16px;bottom:calc(16px + env(safe-area-inset-bottom));z-index:2147483647;border:1px solid #6f5bb3;border-radius:14px;padding:12px 16px;background:#171329;color:#eee9ff;font:700 14px system-ui;box-shadow:0 6px 24px #0007;';
+              button.addEventListener('click', function () {
+                if (window.CountdownWidgetBridge) window.CountdownWidgetBridge.showWidgetHelp();
+              });
+              document.body.appendChild(button);
+            })();
+        """.trimIndent()
     }
 
     override fun onDestroy() {
