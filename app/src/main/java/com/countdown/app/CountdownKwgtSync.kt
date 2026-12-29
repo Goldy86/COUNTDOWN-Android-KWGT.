@@ -97,7 +97,6 @@ class CountdownKwgtSync(
         CountdownWidgetProvider.saveAndRefresh(
             appContext,
             data.optString("event_title", ""),
-            data.optString("event_date", ""),
             timestamp,
             data.optString("has_event", "0") == "1"
         )
