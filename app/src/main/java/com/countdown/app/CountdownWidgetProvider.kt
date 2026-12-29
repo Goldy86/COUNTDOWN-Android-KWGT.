@@ -93,7 +93,7 @@ class CountdownWidgetProvider : AppWidgetProvider() {
             val photo = context.getFileStreamPath(PHOTO_FILE)
             if (photo.exists()) {
                 BitmapFactory.decodeFile(photo.absolutePath)?.let {
-                    val rounded = roundedDarkBitmap(it, 28f)
+                    val rounded = roundedDarkBitmap(it, 64f)
                     views.setImageViewBitmap(R.id.widget_photo, rounded)
                     if (rounded !== it) it.recycle()
                 }
