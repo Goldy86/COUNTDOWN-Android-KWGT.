@@ -5,25 +5,26 @@
     android:layout_margin="3dp"
     android:orientation="vertical"
     android:gravity="center"
-    android:paddingTop="12dp"
-    android:paddingBottom="12dp"
+    android:paddingTop="10dp"
+    android:paddingBottom="10dp"
     android:background="@drawable/countdown_widget_unit_bg">
-    <TextView
-        android:id="@+id/widget_seconds"
+    <Chronometer
+        android:id="@+id/widget_seconds_chrono"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:text="00"
         android:gravity="center"
+        android:text="00:59"
         android:textColor="#FFFFFF"
-        android:textSize="25sp"
-        android:textStyle="bold" />
+        android:textSize="18sp"
+        android:textStyle="bold"
+        android:format="%s" />
     <TextView
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:layout_marginTop="4dp"
-        android:text="СЕКУНД"
+        android:text="МИН:СЕК"
         android:gravity="center"
         android:textColor="#BDB8D0"
-        android:textSize="10sp"
-        android:letterSpacing="0.12" />
+        android:textSize="9sp"
+        android:letterSpacing="0.08" />
 </LinearLayout>
