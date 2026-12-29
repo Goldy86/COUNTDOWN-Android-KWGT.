@@ -34,6 +34,7 @@ class MainActivity : ComponentActivity() {
         super.onCreate(savedInstanceState)
 
         webView = WebView(this)
+        webView.addJavascriptInterface(CountdownWidgetBridge(this), "CountdownWidgetBridge")
         setContentView(webView)
 
         val assetLoader = WebViewAssetLoader.Builder()
