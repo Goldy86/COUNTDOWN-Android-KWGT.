@@ -1,0 +1,4 @@
+<resources>
+    <string name="app_name">COUNTDOWN</string>
+    <string name="countdown_widget_description">Виджет обратного отсчёта COUNTDOWN</string>
+</resources>
