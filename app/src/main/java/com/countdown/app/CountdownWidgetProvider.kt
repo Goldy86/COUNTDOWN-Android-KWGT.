@@ -6,8 +6,16 @@ import android.appwidget.AppWidgetProvider
 import android.content.ComponentName
 import android.content.Context
 import android.content.Intent
+import android.graphics.Bitmap
 import android.graphics.BitmapFactory
-import android.view.View
+import android.graphics.BitmapShader
+import android.graphics.Canvas
+import android.graphics.Matrix
+import android.graphics.Paint
+import android.graphics.RectF
+import android.graphics.Shader
+import android.os.Build
+import android.os.SystemClock
 import android.widget.RemoteViews
 import java.text.SimpleDateFormat
 import java.util.Date
@@ -53,6 +61,27 @@ class CountdownWidgetProvider : AppWidgetProvider() {
             ids.forEach { updateOne(context, manager, it) }
         }
 
+        private fun roundedDarkBitmap(source: Bitmap, radius: Float): Bitmap {
+            val output = Bitmap.createBitmap(source.width, source.height, Bitmap.Config.ARGB_8888)
+            val canvas = Canvas(output)
+            val shader = BitmapShader(source, Shader.TileMode.CLAMP, Shader.TileMode.CLAMP)
+            val scale = maxOf(
+                source.width.toFloat() / output.width,
+                source.height.toFloat() / output.height
+            )
+            val matrix = Matrix().apply { setScale(scale, scale) }
+            shader.setLocalMatrix(matrix)
+            val paint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+                this.shader = shader
+                alpha = 150
+            }
+            canvas.drawRoundRect(
+                RectF(0f, 0f, output.width.toFloat(), output.height.toFloat()),
+                radius, radius, paint
+            )
+            return output
+        }
+
         private fun updateOne(context: Context, manager: AppWidgetManager, id: Int) {
             val prefs = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
             val views = RemoteViews(context.packageName, R.layout.countdown_widget)
@@ -64,7 +93,9 @@ class CountdownWidgetProvider : AppWidgetProvider() {
             val photo = context.getFileStreamPath(PHOTO_FILE)
             if (photo.exists()) {
                 BitmapFactory.decodeFile(photo.absolutePath)?.let {
-                    views.setImageViewBitmap(R.id.widget_photo, it)
+                    val rounded = roundedDarkBitmap(it, 28f)
+                    views.setImageViewBitmap(R.id.widget_photo, rounded)
+                    if (rounded !== it) it.recycle()
                 }
             } else {
                 views.setImageViewResource(R.id.widget_photo, R.drawable.countdown_widget_placeholder)
@@ -75,25 +106,27 @@ class CountdownWidgetProvider : AppWidgetProvider() {
                 val days = TimeUnit.SECONDS.toDays(remaining)
                 val hours = TimeUnit.SECONDS.toHours(remaining) % 24
                 val minutes = TimeUnit.SECONDS.toMinutes(remaining) % 60
-                val seconds = remaining % 60
                 views.setTextViewText(R.id.widget_days, days.toString())
                 views.setTextViewText(R.id.widget_hours, "%02d".format(hours))
                 views.setTextViewText(R.id.widget_minutes, "%02d".format(minutes))
-                views.setTextViewText(R.id.widget_seconds, "%02d".format(seconds))
                 views.setTextViewText(
                     R.id.widget_date,
                     SimpleDateFormat("d MMMM yyyy 'г. в' HH:mm", Locale("ru")).format(Date(timestamp * 1000L))
                 )
-                views.setTextViewText(R.id.widget_eyebrow, "БЛИЖАЙШЕЕ СОБЫТИЕ")
-                views.setViewVisibility(R.id.widget_timer_row, View.VISIBLE)
+                val chronometerBase = SystemClock.elapsedRealtime() + remaining * 1000L
+                views.setChronometer(R.id.widget_seconds_chrono, chronometerBase, "%s", true)
+                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.N) {
+                    views.setChronometerCountDown(R.id.widget_seconds_chrono, true)
+                }
             } else {
-                views.setTextViewText(R.id.widget_date, if (hasEvent) "Событие уже наступило" else "Добавь событие в COUNTDOWN")
-                views.setTextViewText(R.id.widget_eyebrow, "COUNTDOWN")
+                views.setTextViewText(
+                    R.id.widget_date,
+                    if (hasEvent) "Событие уже наступило" else "Добавь событие в COUNTDOWN"
+                )
                 views.setTextViewText(R.id.widget_days, "0")
                 views.setTextViewText(R.id.widget_hours, "00")
                 views.setTextViewText(R.id.widget_minutes, "00")
-                views.setTextViewText(R.id.widget_seconds, "00")
-                views.setViewVisibility(R.id.widget_timer_row, View.VISIBLE)
+                views.setChronometer(R.id.widget_seconds_chrono, SystemClock.elapsedRealtime(), "%s", false)
             }
 
             val launch = context.packageManager.getLaunchIntentForPackage(context.packageName)
