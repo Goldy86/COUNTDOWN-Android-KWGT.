@@ -140,8 +140,9 @@ input:focus{border-color:var(--accent)}
 </dialog>
 <dialog id="eventSettingsModal">
  <h3>Настройки таймера</h3>
- <div class="setting-row"><span>Изменить изображение</span><button type="button" class="setting-edit" id="changeEventImage">Изменить</button></div>
+ <div class="setting-row"><span>Изменить фото</span><button type="button" class="setting-edit" id="changeEventImage">Изменить</button></div>
  <div class="setting-row"><span>Изменить время</span><button type="button" class="setting-edit" id="changeEventTime">Изменить</button></div>
+ <div class="setting-row"><span>Убрать фото</span><button type="button" class="setting-edit" id="removeEventImage">Убрать</button></div>
  <div class="actions"><button type="button" class="save" id="applyEventSettings">Применить</button></div>
 </dialog>
 <dialog id="editTimeModal">
@@ -373,6 +374,16 @@ $('editTimeForm').addEventListener('submit',e=>{
 $('changeEventImage').addEventListener('click',()=>{
  if(!settingsEventId)return;
  pendingPhotoId=settingsEventId;$('eventSettingsModal').close();$('photoInput').click();
+});
+$('removeEventImage').addEventListener('click',async()=>{
+ const ev=events.find(item=>item.id===settingsEventId);
+ if(!ev)return;
+ await removeImage(ev.id);
+ ev.hasPhoto=false;
+ persist();
+ if(displayedPhotoId===ev.id)displayedPhotoId=null;
+ $('eventSettingsModal').close();
+ render();
 });
 $('sizeButton').addEventListener('click',()=>{$('sizeModal').showModal();});
 $('sizeRange').addEventListener('input',e=>{timerSize=Number(e.target.value);applyTimerSize();localStorage.setItem(SIZE_KEY,String(timerSize));});
