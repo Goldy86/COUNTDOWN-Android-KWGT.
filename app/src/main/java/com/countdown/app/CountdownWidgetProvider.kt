@@ -48,7 +48,7 @@ class CountdownWidgetProvider : AppWidgetProvider() {
 
             views.setViewVisibility(R.id.widget_photo, android.view.View.GONE)
 
-            val remaining = timestamp/ - System.currentTimeMillis() / 1000L
+            val remaining = timestamp - System.currentTimeMillis() / 1000L
             if (hasEvent && remaining > 0L) {
                 val days = TimeUnit.SECONDS.toDays(remaining)
                 val hours = TimeUnit.SECONDS.toHours(remaining) % 24
