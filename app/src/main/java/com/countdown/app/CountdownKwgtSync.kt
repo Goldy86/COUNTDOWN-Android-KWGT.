@@ -58,9 +58,14 @@ class CountdownKwgtSync(
             try {
                 val payload = JSONObject(result)
                 val serialized = payload.toString()
-                if (serialized == lastPayload) return@evaluateJavascript
-                sendToKwgt(payload)
-                lastPayload = serialized
+                if (serialized != lastPayload) {
+                    sendToKwgt(payload)
+                    lastPayload = serialized
+                } else {
+                    // Refresh the four visible number tiles while COUNTDOWN is open.
+                    CountdownWidgetProvider.refreshAll(appContext)
+                }
+                webView.evaluateJavascript(SYNC_WIDGET_PHOTO_JS, null)
             } catch (_: Exception) {
                 // A temporary page-load/JSON issue must not affect COUNTDOWN.
             }
@@ -106,6 +111,50 @@ class CountdownKwgtSync(
         const val EXTRA_VAR_VALUE_ARRAY = "org.kustom.action.VAR_VALUE_ARRAY"
 
         // These are the actual keys and event fields used by the supplied HTML.
+
+        // Read the event's existing IndexedDB photo without modifying index.html or its photo pipeline.
+        val SYNC_WIDGET_PHOTO_JS = """
+            (function () {
+              try {
+                var raw = localStorage.getItem('countdown-events-v1') || '[]';
+                var events = JSON.parse(raw);
+                var now = Date.now();
+                var event = Array.isArray(events) ? events.filter(function (e) {
+                  return e && e.date && new Date(e.date).getTime() > now;
+                }).sort(function (a,b) { return new Date(a.date)-new Date(b.date); })[0] : null;
+                if (!event || !event.hasPhoto) {
+                  if (window.__countdownWidgetPhotoId !== 'none') {
+                    window.__countdownWidgetPhotoId = 'none';
+                    window.CountdownWidgetBridge.clearPhoto();
+                  }
+                  return;
+                }
+                if (window.__countdownWidgetPhotoId === event.id) return;
+                var request = indexedDB.open('countdown-images-v1', 1);
+                request.onsuccess = function () {
+                  var db = request.result;
+                  if (!db.objectStoreNames.contains('backgrounds')) { db.close(); return; }
+                  var tx = db.transaction('backgrounds', 'readonly');
+                  var get = tx.objectStore('backgrounds').get(event.id);
+                  get.onsuccess = function () {
+                    var blob = get.result && get.result.blob;
+                    if (!blob) { db.close(); return; }
+                    var reader = new FileReader();
+                    reader.onloadend = function () {
+                      if (typeof reader.result === 'string') {
+                        window.CountdownWidgetBridge.savePhoto(reader.result);
+                        window.__countdownWidgetPhotoId = event.id;
+                      }
+                      db.close();
+                    };
+                    reader.readAsDataURL(blob);
+                  };
+                  get.onerror = function () { db.close(); };
+                };
+              } catch (_) {}
+            })();
+        """.trimIndent()
+
         val READ_COUNTDOWN_STATE_JS = """
             (function () {
               var raw = localStorage.getItem('countdown-events-v1') || '[]';
