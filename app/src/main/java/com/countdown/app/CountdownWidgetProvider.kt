@@ -14,8 +14,6 @@ import android.graphics.Matrix
 import android.graphics.Paint
 import android.graphics.RectF
 import android.graphics.Shader
-import android.os.Build
-import android.os.SystemClock
 import android.widget.RemoteViews
 import java.text.SimpleDateFormat
 import java.util.Date
@@ -109,15 +107,12 @@ class CountdownWidgetProvider : AppWidgetProvider() {
                 views.setTextViewText(R.id.widget_days, days.toString())
                 views.setTextViewText(R.id.widget_hours, "%02d".format(hours))
                 views.setTextViewText(R.id.widget_minutes, "%02d".format(minutes))
+                views.setTextViewText(R.id.widget_seconds, "%02d".format(remaining % 60))
                 views.setTextViewText(
                     R.id.widget_date,
                     SimpleDateFormat("d MMMM yyyy 'г. в' HH:mm", Locale("ru")).format(Date(timestamp * 1000L))
                 )
-                val chronometerBase = SystemClock.elapsedRealtime() + remaining * 1000L
-                views.setChronometer(R.id.widget_seconds_chrono, chronometerBase, "%s", true)
-                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.N) {
-                    views.setChronometerCountDown(R.id.widget_seconds_chrono, true)
-                }
+
             } else {
                 views.setTextViewText(
                     R.id.widget_date,
@@ -126,7 +121,7 @@ class CountdownWidgetProvider : AppWidgetProvider() {
                 views.setTextViewText(R.id.widget_days, "0")
                 views.setTextViewText(R.id.widget_hours, "00")
                 views.setTextViewText(R.id.widget_minutes, "00")
-                views.setChronometer(R.id.widget_seconds_chrono, SystemClock.elapsedRealtime(), "%s", false)
+                views.setTextViewText(R.id.widget_seconds, "00")
             }
 
             val launch = context.packageManager.getLaunchIntentForPackage(context.packageName)
