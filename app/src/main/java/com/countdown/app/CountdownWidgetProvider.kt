@@ -6,14 +6,14 @@ import android.appwidget.AppWidgetProvider
 import android.content.ComponentName
 import android.content.Context
 import android.content.Intent
-import android.os.SystemClock
+import android.graphics.BitmapFactory
 import android.view.View
 import android.widget.RemoteViews
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
+import java.util.concurrent.TimeUnit
 
-/** Native Android home-screen widget. It displays the latest event synced by COUNTDOWN. */
 class CountdownWidgetProvider : AppWidgetProvider() {
     override fun onUpdate(context: Context, manager: AppWidgetManager, ids: IntArray) {
         ids.forEach { updateOne(context, manager, it) }
@@ -22,21 +22,35 @@ class CountdownWidgetProvider : AppWidgetProvider() {
     companion object {
         private const val PREFS = "countdown_widget_state"
         private const val KEY_TITLE = "event_title"
-        private const val KEY_DATE = "event_date"
         private const val KEY_TIMESTAMP = "event_timestamp"
         private const val KEY_HAS_EVENT = "has_event"
+        private const val PHOTO_FILE = "countdown_widget_background.jpg"
 
-        fun saveAndRefresh(context: Context, title: String, date: String, timestamp: Long, hasEvent: Boolean) {
+        fun saveAndRefresh(context: Context, title: String, timestamp: Long, hasEvent: Boolean) {
             context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit()
                 .putString(KEY_TITLE, title)
-                .putString(KEY_DATE, date)
                 .putLong(KEY_TIMESTAMP, timestamp)
                 .putBoolean(KEY_HAS_EVENT, hasEvent)
                 .apply()
+            refreshAll(context)
+        }
+
+        fun savePhoto(context: Context, bytes: ByteArray) {
+            try {
+                context.openFileOutput(PHOTO_FILE, Context.MODE_PRIVATE).use { it.write(bytes) }
+            } catch (_: Exception) { }
+            refreshAll(context)
+        }
+
+        fun clearPhoto(context: Context) {
+            context.deleteFile(PHOTO_FILE)
+            refreshAll(context)
+        }
+
+        fun refreshAll(context: Context) {
             val manager = AppWidgetManager.getInstance(context)
-            val component = ComponentName(context, CountdownWidgetProvider::class.java)
-            val ids = manager.getAppWidgetIds(component)
-            if (ids.isNotEmpty()) ids.forEach { updateOne(context, manager, it) }
+            val ids = manager.getAppWidgetIds(ComponentName(context, CountdownWidgetProvider::class.java))
+            ids.forEach { updateOne(context, manager, it) }
         }
 
         private fun updateOne(context: Context, manager: AppWidgetManager, id: Int) {
@@ -47,18 +61,39 @@ class CountdownWidgetProvider : AppWidgetProvider() {
             val timestamp = prefs.getLong(KEY_TIMESTAMP, 0L)
             views.setTextViewText(R.id.widget_title, title)
 
-            if (hasEvent && timestamp > System.currentTimeMillis() / 1000L) {
-                val date = Date(timestamp * 1000L)
-                val dateText = SimpleDateFormat("d MMM yyyy · HH:mm", Locale.getDefault()).format(date)
-                views.setTextViewText(R.id.widget_date, dateText)
-                val remaining = timestamp * 1000L - System.currentTimeMillis()
-                val base = SystemClock.elapsedRealtime() + remaining
-                views.setViewVisibility(R.id.widget_countdown, View.VISIBLE)
-                views.setChronometer(R.id.widget_countdown, base, null, true)
-                if (android.os.Build.VERSION.SDK_INT >= 24) views.setChronometerCountDown(R.id.widget_countdown, true)
+            val photo = context.getFileStreamPath(PHOTO_FILE)
+            if (photo.exists()) {
+                BitmapFactory.decodeFile(photo.absolutePath)?.let {
+                    views.setImageViewBitmap(R.id.widget_photo, it)
+                }
             } else {
-                views.setTextViewText(R.id.widget_date, if (hasEvent) "Событие уже наступило" else "Открой COUNTDOWN и добавь событие")
-                views.setViewVisibility(R.id.widget_countdown, View.GONE)
+                views.setImageViewResource(R.id.widget_photo, R.drawable.countdown_widget_placeholder)
+            }
+
+            val remaining = timestamp - System.currentTimeMillis() / 1000L
+            if (hasEvent && remaining > 0L) {
+                val days = TimeUnit.SECONDS.toDays(remaining)
+                val hours = TimeUnit.SECONDS.toHours(remaining) % 24
+                val minutes = TimeUnit.SECONDS.toMinutes(remaining) % 60
+                val seconds = remaining % 60
+                views.setTextViewText(R.id.widget_days, days.toString())
+                views.setTextViewText(R.id.widget_hours, "%02d".format(hours))
+                views.setTextViewText(R.id.widget_minutes, "%02d".format(minutes))
+                views.setTextViewText(R.id.widget_seconds, "%02d".format(seconds))
+                views.setTextViewText(
+                    R.id.widget_date,
+                    SimpleDateFormat("d MMMM yyyy 'г. в' HH:mm", Locale("ru")).format(Date(timestamp * 1000L))
+                )
+                views.setTextViewText(R.id.widget_eyebrow, "БЛИЖАЙШЕЕ СОБЫТИЕ")
+                views.setViewVisibility(R.id.widget_timer_row, View.VISIBLE)
+            } else {
+                views.setTextViewText(R.id.widget_date, if (hasEvent) "Событие уже наступило" else "Добавь событие в COUNTDOWN")
+                views.setTextViewText(R.id.widget_eyebrow, "COUNTDOWN")
+                views.setTextViewText(R.id.widget_days, "0")
+                views.setTextViewText(R.id.widget_hours, "00")
+                views.setTextViewText(R.id.widget_minutes, "00")
+                views.setTextViewText(R.id.widget_seconds, "00")
+                views.setViewVisibility(R.id.widget_timer_row, View.VISIBLE)
             }
 
             val launch = context.packageManager.getLaunchIntentForPackage(context.packageName)
