@@ -4,6 +4,10 @@ import android.app.Activity
 import android.app.AlertDialog
 import android.content.Intent
 import android.net.Uri
+import android.view.View
+import android.view.ViewGroup
+import android.view.WindowManager
+import android.widget.FrameLayout
 import android.os.Bundle
 import android.webkit.ValueCallback
 import android.webkit.WebChromeClient
@@ -19,6 +23,10 @@ class MainActivity : ComponentActivity() {
     private lateinit var webView: WebView
     private lateinit var kwgtSync: CountdownKwgtSync
     private var filePathCallback: ValueCallback<Array<Uri>>? = null
+    private var fullscreenView: View? = null
+    private var fullscreenCallback: WebChromeClient.CustomViewCallback? = null
+    private var originalSystemUiVisibility = 0
+    private var originalWindowFlags = 0
 
     private val imagePicker = registerForActivityResult(ActivityResultContracts.StartActivityForResult()) { result ->
         val callback = filePathCallback
@@ -65,6 +73,44 @@ class MainActivity : ComponentActivity() {
         }
 
         webView.webChromeClient = object : WebChromeClient() {
+            override fun onShowCustomView(view: View, callback: CustomViewCallback) {
+                if (fullscreenView != null) {
+                    callback.onCustomViewHidden()
+                    return
+                }
+                fullscreenView = view
+                fullscreenCallback = callback
+                val decor = window.decorView as ViewGroup
+                originalSystemUiVisibility = decor.systemUiVisibility
+                originalWindowFlags = window.attributes.flags
+                webView.visibility = View.GONE
+                decor.addView(view, ViewGroup.LayoutParams(
+                    ViewGroup.LayoutParams.MATCH_PARENT,
+                    ViewGroup.LayoutParams.MATCH_PARENT
+                ))
+                window.addFlags(WindowManager.LayoutParams.FLAG_FULLSCREEN)
+                decor.systemUiVisibility = (
+                    View.SYSTEM_UI_FLAG_FULLSCREEN
+                        or View.SYSTEM_UI_FLAG_HIDE_NAVIGATION
+                        or View.SYSTEM_UI_FLAG_IMMERSIVE_STICKY
+                        or View.SYSTEM_UI_FLAG_LAYOUT_STABLE
+                        or View.SYSTEM_UI_FLAG_LAYOUT_FULLSCREEN
+                        or View.SYSTEM_UI_FLAG_LAYOUT_HIDE_NAVIGATION
+                    )
+            }
+
+            override fun onHideCustomView() {
+                val view = fullscreenView ?: return
+                val decor = window.decorView as ViewGroup
+                decor.removeView(view)
+                fullscreenView = null
+                webView.visibility = View.VISIBLE
+                decor.systemUiVisibility = originalSystemUiVisibility
+                window.attributes = window.attributes.apply { flags = originalWindowFlags }
+                fullscreenCallback?.onCustomViewHidden()
+                fullscreenCallback = null
+            }
+
             override fun onShowFileChooser(
                 view: WebView,
                 filePathCallback: ValueCallback<Array<Uri>>,
@@ -134,6 +180,7 @@ class MainActivity : ComponentActivity() {
     }
 
     override fun onDestroy() {
+        if (fullscreenView != null) webView.webChromeClient?.onHideCustomView()
         if (::kwgtSync.isInitialized) kwgtSync.stop()
         filePathCallback?.onReceiveValue(null)
         filePathCallback = null
@@ -146,6 +193,12 @@ class MainActivity : ComponentActivity() {
 
     @Deprecated("Deprecated in Android")
     override fun onBackPressed() {
-        if (::webView.isInitialized && webView.canGoBack()) webView.goBack() else super.onBackPressed()
+        if (fullscreenView != null) {
+            webView.webChromeClient?.onHideCustomView()
+        } else if (::webView.isInitialized && webView.canGoBack()) {
+            webView.goBack()
+        } else {
+            super.onBackPressed()
+        }
     }
 }
