@@ -93,10 +93,12 @@ class CountdownWidgetProvider : AppWidgetProvider() {
                 BitmapFactory.decodeFile(photo.absolutePath)?.let {
                     val rounded = roundedDarkBitmap(it, 64f)
                     views.setImageViewBitmap(R.id.widget_photo, rounded)
+                    views.setViewVisibility(R.id.widget_photo, android.view.View.VISIBLE)
                     if (rounded !== it) it.recycle()
                 }
             } else {
-                views.setImageViewResource(R.id.widget_photo, R.drawable.countdown_widget_placeholder)
+                // No event photo: reveal the translucent glass background behind the widget.
+                views.setViewVisibility(R.id.widget_photo, android.view.View.GONE)
             }
 
             val remaining = timestamp - System.currentTimeMillis() / 1000L
