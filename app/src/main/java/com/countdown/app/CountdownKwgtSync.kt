@@ -113,7 +113,7 @@ class CountdownKwgtSync(
 
         // Read the event's existing IndexedDB photo without modifying index.html or its photo pipeline.
         val SYNC_WIDGET_PHOTO_JS = """
-            (function () {
+            (async function () {
               try {
                 var raw = localStorage.getItem('countdown-events-v1') || '[]';
                 var events = JSON.parse(raw);
@@ -121,35 +121,48 @@ class CountdownKwgtSync(
                 var event = Array.isArray(events) ? events.filter(function (e) {
                   return e && e.date && new Date(e.date).getTime() > now;
                 }).sort(function (a,b) { return new Date(a.date)-new Date(b.date); })[0] : null;
+
                 if (!event || !event.hasPhoto) {
-                  if (window.__countdownWidgetPhotoId !== 'none') {
-                    window.__countdownWidgetPhotoId = 'none';
+                  if (window.__countdownWidgetPhotoFingerprint !== 'none') {
+                    window.__countdownWidgetPhotoFingerprint = 'none';
                     window.CountdownWidgetBridge.clearPhoto();
                   }
                   return;
                 }
-                if (window.__countdownWidgetPhotoId === event.id) return;
+
                 var request = indexedDB.open('countdown-images-v1', 1);
                 request.onsuccess = function () {
                   var db = request.result;
                   if (!db.objectStoreNames.contains('backgrounds')) { db.close(); return; }
                   var tx = db.transaction('backgrounds', 'readonly');
                   var get = tx.objectStore('backgrounds').get(event.id);
-                  get.onsuccess = function () {
-                    var blob = get.result && get.result.blob;
-                    if (!blob) { db.close(); return; }
-                    var reader = new FileReader();
-                    reader.onloadend = function () {
-                      if (typeof reader.result === 'string') {
-                        window.CountdownWidgetBridge.savePhoto(reader.result);
-                        window.__countdownWidgetPhotoId = event.id;
+                  get.onsuccess = async function () {
+                    try {
+                      var blob = get.result && get.result.blob;
+                      if (!blob) { db.close(); return; }
+                      var bytes = await blob.arrayBuffer();
+                      var digest = await crypto.subtle.digest('SHA-256', bytes);
+                      var fingerprint = event.id + ':' + Array.from(new Uint8Array(digest))
+                        .map(function (b) { return b.toString(16).padStart(2, '0'); }).join('');
+                      if (window.__countdownWidgetPhotoFingerprint === fingerprint) {
+                        db.close();
+                        return;
                       }
-                      db.close();
-                    };
-                    reader.readAsDataURL(blob);
+                      var reader = new FileReader();
+                      reader.onloadend = function () {
+                        if (typeof reader.result === 'string') {
+                          window.CountdownWidgetBridge.savePhoto(reader.result);
+                          window.__countdownWidgetPhotoFingerprint = fingerprint;
+                        }
+                        db.close();
+                      };
+                      reader.onerror = function () { db.close(); };
+                      reader.readAsDataURL(blob);
+                    } catch (_) { db.close(); }
                   };
                   get.onerror = function () { db.close(); };
                 };
+                request.onerror = function () {};
               } catch (_) {}
             })();
         """.trimIndent()
