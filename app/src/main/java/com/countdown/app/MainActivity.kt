@@ -170,7 +170,11 @@ class MainActivity : ComponentActivity() {
               button.type = 'button';
               button.textContent = '＋ Добавить виджет';
               button.setAttribute('aria-label', 'Инструкция по добавлению виджета COUNTDOWN');
-              button.style.cssText = 'position:fixed;right:16px;bottom:calc(16px + env(safe-area-inset-bottom));z-index:2147483647;border:1px solid #6f5bb3;border-radius:14px;padding:12px 16px;background:#171329;color:#eee9ff;font:700 14px system-ui;box-shadow:0 6px 24px #0007;';
+              var style = document.createElement('style');
+              style.id = 'countdown-widget-help-style';
+              style.textContent = 'body{padding-bottom:calc(88px + env(safe-area-inset-bottom))!important}#countdown-widget-help{position:fixed;left:50%;right:auto;bottom:calc(12px + env(safe-area-inset-bottom));transform:translateX(-50%);z-index:2147483647;width:min(320px,calc(100% - 32px));box-sizing:border-box;text-align:center;border:1px solid #6f5bb3;border-radius:16px;padding:14px 18px;background:#171329;color:#eee9ff;font:700 15px system-ui;box-shadow:0 6px 24px #0007}body:has(:fullscreen) #countdown-widget-help{display:none}';
+              document.head.appendChild(style);
+              button.style.cssText = '';
               button.addEventListener('click', function () {
                 if (window.CountdownWidgetBridge) window.CountdownWidgetBridge.showWidgetHelp();
               });
