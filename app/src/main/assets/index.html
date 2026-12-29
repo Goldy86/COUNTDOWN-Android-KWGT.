@@ -268,15 +268,22 @@ async function readImage(id){
  }catch(err){console.warn('Не удалось прочитать фон таймера',err);return null}
 }
 async function removeImage(id){
+ let db;
  try{
-  const db=await openImageDB();
+  db=await openImageDB();
   await new Promise((resolve,reject)=>{
    const tx=db.transaction(IMAGE_STORE,'readwrite');
    tx.objectStore(IMAGE_STORE).delete(id);
    tx.oncomplete=resolve;tx.onerror=()=>reject(tx.error);
+   tx.onabort=()=>reject(tx.error||new Error('Удаление отменено'));
   });
   db.close();
- }catch(err){console.warn('Не удалось удалить фон таймера',err)}
+  return true;
+ }catch(err){
+  try{db?.close()}catch{}
+  console.warn('Не удалось удалить фон таймера',err);
+  return false;
+ }
 }
 async function updateHeroPhoto(ev){
  const id=ev?.hasPhoto?ev.id:null;
@@ -378,12 +385,20 @@ $('changeEventImage').addEventListener('click',()=>{
 $('removeEventImage').addEventListener('click',async()=>{
  const ev=events.find(item=>item.id===settingsEventId);
  if(!ev)return;
- await removeImage(ev.id);
+ const removed=await removeImage(ev.id);
+ if(!removed){
+  alert('Не удалось убрать фото. Попробуй ещё раз.');
+  return;
+ }
  ev.hasPhoto=false;
  persist();
- if(displayedPhotoId===ev.id)displayedPhotoId=null;
+ // Do not reset displayedPhotoId here: render() must see the old ID and
+ // run updateHeroPhoto(null), which clears the visible hero background.
  $('eventSettingsModal').close();
  render();
+ if(window.CountdownWidgetBridge) {
+  // Native widget sync will read the updated hasPhoto=false flag on its next poll.
+ }
 });
 $('sizeButton').addEventListener('click',()=>{$('sizeModal').showModal();});
 $('sizeRange').addEventListener('input',e=>{timerSize=Number(e.target.value);applyTimerSize();localStorage.setItem(SIZE_KEY,String(timerSize));});
