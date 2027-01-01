@@ -116,10 +116,13 @@ class CountdownKwgtSync(
               var events;
               try { events = JSON.parse(raw); } catch (_) { events = []; }
               var now = Date.now();
+              var selectedId = localStorage.getItem('countdown-primary-event-v1') || '';
               var upcoming = Array.isArray(events)
-                ? events.filter(function (e) {
+                ? (events.find(function (e) {
+                    return e && e.id === selectedId && e.date && Number.isFinite(new Date(e.date).getTime()) && new Date(e.date).getTime() > now;
+                  }) || events.filter(function (e) {
                     return e && e.date && Number.isFinite(new Date(e.date).getTime()) && new Date(e.date).getTime() > now;
-                  }).sort(function (a, b) { return new Date(a.date) - new Date(b.date); })[0]
+                  }).sort(function (a, b) { return new Date(a.date) - new Date(b.date); })[0])
                 : null;
               var date = upcoming ? new Date(upcoming.date) : null;
               return {
