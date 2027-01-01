@@ -121,10 +121,10 @@ h1{color:#fff}
 .date-line,.status{color:#aaa7ae}
 .unit{background:#111014;border:0;border-radius:17px;padding:16px 5px}
 .num{text-shadow:none}
-.unit small{color:#a8f000;letter-spacing:.06em}
+.unit small{color:var(--accent);letter-spacing:.06em}
 .section-head{margin:28px 2px 15px}
 .section-head h2{font-size:17px;letter-spacing:.04em;color:#fff}
-.add{background:#a8f000;color:#080808;border-radius:999px;padding:13px 19px;font-weight:750}
+.add{background:var(--accent);color:var(--accent-ink);border-radius:999px;padding:13px 19px;font-weight:750}
 .events{display:grid;grid-template-columns:repeat(auto-fill,minmax(155px,1fr));gap:13px}
 .event{position:relative;display:flex;min-height:190px;aspect-ratio:1/1;flex-direction:column;align-items:stretch;justify-content:center;gap:8px;background:#1b1a1f;border:0;border-radius:30px;padding:18px;text-align:center}
 .event-main{flex:0 0 auto;min-width:0}
@@ -143,7 +143,7 @@ input{border:1px solid #e8e6e9;background:#000;border-radius:999px;padding:17px 
 input:focus{border-color:#a8f000}
 .actions{gap:12px}
 .actions button{border-radius:999px;padding:15px}
-.save{background:#a8f000;color:#080808}
+.save{background:var(--accent);color:var(--accent-ink)}
 .cancel{background:#29272d;color:#fff}
 .setting-row{border-color:#333137}
 .setting-edit{background:#242228;border:0;border-radius:999px;color:#fff}
@@ -173,7 +173,7 @@ input:focus{border-color:#a8f000}
 .event-editor::backdrop{background:#000}
 .event-editor .back-btn,.detail-modal .back-btn{display:block;border:0;background:transparent;color:#fff;font-size:38px;line-height:1;padding:0 0 0 2px;margin:0 0 clamp(45px,10vh,100px)}
 .event-editor h3{font-size:clamp(38px,8vw,64px);line-height:1.25;margin:0 0 42px;letter-spacing:-.04em}
-.event-editor input:not([type=checkbox]){display:block;width:100%;margin:0 0 18px;border:1px solid #e7e7e7;background:#000;border-radius:999px;padding:18px 22px;font-size:18px;min-height:62px}
+.event-editor input[hidden]{display:none!important}.event-editor input:not([type=checkbox]){display:block;width:100%;margin:0 0 18px;border:1px solid #e7e7e7;background:#000;border-radius:999px;padding:18px 22px;font-size:18px;min-height:62px}
 .event-editor input[type=date],.event-editor input[type=time]{color-scheme:dark}
 .time-toggle-row{display:flex;align-items:center;gap:14px;font-size:17px;margin:18px 0 20px}
 .switch{position:relative;display:inline-flex;width:72px;height:42px;margin:0;flex:none}
@@ -188,7 +188,7 @@ input:focus{border-color:#a8f000}
 .event-color{aspect-ratio:1;border:0;border-radius:28%;background:var(--swatch);position:relative}
 .event-color[aria-pressed=true]:after{content:"✓";position:absolute;inset:0;display:grid;place-items:center;color:#111;font-size:28px;font-weight:700}
 .event-editor .actions{margin-top:0}
-.event-editor .actions button{min-height:62px;font-size:19px}
+.event-editor .actions button{min-height:62px;font-size:19px}.event-editor .save{background:var(--accent);color:var(--accent-ink)}
 .detail-modal{width:100%;max-width:none;height:100dvh;max-height:none;margin:0;padding:26px 24px;border:0;border-radius:0;background:#000;overflow:auto}
 .detail-modal[open]{animation:detailIn .42s cubic-bezier(.16,1,.3,1)}
 @keyframes detailIn{from{opacity:.2;transform:translateY(34px) scale(.985)}to{opacity:1;transform:none}}
@@ -457,7 +457,7 @@ function setRollingNumber(id,value){
  void el.offsetWidth;
  el.classList.add('roll');
 }
-function openEventDetail(id){const ev=events.find(item=>item.id===id);if(!ev)return;detailEventId=id;$('detailTitle').textContent=ev.title;$('detailDate').textContent=fmt(new Date(ev.date));$('detailNote').textContent=ev.note||'';$('detailModal').showModal();}
+function openEventDetail(id){const ev=events.find(item=>item.id===id);if(!ev)return;detailEventId=id;$('detailTitle').textContent=ev.title;$('detailDate').textContent=fmt(new Date(ev.date));$('detailNote').textContent=ev.note||'';$('detailModal').showModal();updateDetail();}
 function updateDetail(){const ev=events.find(item=>item.id===detailEventId);if(!ev||!$('detailModal').open)return;const r=remaining(new Date(ev.date).getTime()-Date.now());setRollingNumber('detailDays',r.days);setRollingNumber('detailHours',pad(r.hours));setRollingNumber('detailMinutes',pad(r.minutes));setRollingNumber('detailSeconds',pad(r.seconds));}
 function render(){
  const now=Date.now();
@@ -466,12 +466,8 @@ function render(){
  if(upcoming){
   updateHeroPhoto(upcoming);
   const target=new Date(upcoming.date),r=remaining(target-now);
-  $('heroTitle').textContent=upcoming.title;
-  $('heroDate').textContent=fmt(target);
-  setRollingNumber('days',r.days);
-  setRollingNumber('hours',pad(r.hours));
-  setRollingNumber('minutes',pad(r.minutes));
-  setRollingNumber('seconds',pad(r.seconds));
+  $('heroTitle').textContent=upcoming.title;$('heroDate').textContent=fmt(target);
+  setRollingNumber('days',r.days);setRollingNumber('hours',pad(r.hours));setRollingNumber('minutes',pad(r.minutes));setRollingNumber('seconds',pad(r.seconds));
   $('status').textContent='Время идёт. Твой момент всё ближе.';
  }else{
   updateHeroPhoto(null);
@@ -484,22 +480,17 @@ function render(){
  const root=$('events');root.replaceChildren();
  if(!events.length){const e=document.createElement('div');e.className='empty';e.textContent='Здесь пока пусто. Добавь дату, которую ждёшь.';root.append(e);return}
  events.forEach(ev=>{
- }
- const root=$('events');root.replaceChildren();
- if(!events.length){const e=document.createElement('div');e.className='empty';e.textContent='Здесь пока пусто. Добавь дату, которую ждёшь.';root.append(e);return}
- events.forEach(ev=>{
   const d=new Date(ev.date),diff=d.getTime()-now,r=remaining(diff);
-  const row=document.createElement('article');row.className='event';row.style.setProperty('--soft-accent',ev.color||'var(--soft-accent)');row.addEventListener('click',()=>openEventDetail(ev.id));
+  const row=document.createElement('article');row.className='event';row.style.setProperty('--soft-accent',ev.color||'var(--accent)');row.addEventListener('click',()=>openEventDetail(ev.id));
   const main=document.createElement('div');main.className='event-main';
   const title=document.createElement('div');title.className='event-title';title.textContent=ev.title;
-  const date=document.createElement('div');date.className='event-date';date.textContent=fmt(d);
-  main.append(title,date);
+  const date=document.createElement('div');date.className='event-date';date.textContent=fmt(d);main.append(title,date);
   const days=document.createElement('div');days.className='event-days';days.textContent=diff<=0?'✓':r.days;
   const small=document.createElement('small');small.textContent=diff<=0?'НАСТУПИЛО':'ДНЕЙ';days.append(small);
   const del=document.createElement('button');del.className='icon-btn';del.type='button';del.textContent='×';del.setAttribute('aria-label','Удалить событие');
   del.addEventListener('click',e=>{e.stopPropagation();events=events.filter(x=>x.id!==ev.id);removeImage(ev.id);persist();render()});
-  const settings=document.createElement('button');settings.className='icon-btn settings-btn';settings.addEventListener('click',e=>e.stopPropagation());settings.type='button';settings.textContent='⚙';settings.setAttribute('aria-label','Настройки события');
-  settings.addEventListener('click',()=>{settingsEventId=ev.id;$('eventSettingsModal').showModal();});
+  const settings=document.createElement('button');settings.className='icon-btn settings-btn';settings.type='button';settings.textContent='⚙';settings.setAttribute('aria-label','Настройки события');
+  settings.addEventListener('click',e=>{e.stopPropagation();settingsEventId=ev.id;$('eventSettingsModal').showModal();});
   const actions=document.createElement('div');actions.className='event-actions';actions.append(settings,del);
   row.append(main,days,actions);root.append(row);
  });
