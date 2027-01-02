@@ -1,0 +1,6 @@
+{
+"name":"countdown-desktop","version":"1.0.0","description":"COUNTDOWN desktop app for Windows","main":"main.cjs","author":"COUNTDOWN","license":"UNLICENSED",
+"scripts":{"prepare-app":"node scripts/copy-web.cjs","start":"npm run prepare-app && electron .","dist":"npm run prepare-app && electron-builder --win nsis portable"},
+"devDependencies":{"electron":"^34.3.0","electron-builder":"^26.0.12"},
+"build":{"appId":"com.countdown.desktop","productName":"COUNTDOWN","directories":{"output":"dist"},"files":["main.cjs","app/index.html","package.json"],"win":{"target":["nsis","portable"],"artifactName":"COUNTDOWN-1.0.0-${arch}.${ext}"},"nsis":{"oneClick":false,"allowToChangeInstallationDirectory":true,"createDesktopShortcut":true,"createStartMenuShortcut":true}}
+}
