@@ -15,9 +15,10 @@ jobs:
       run:
         working-directory: source/desktop
     steps:
-      - uses: actions/checkout@v4
-        with:
-          path: source
+      - name: Checkout source into a safe Windows path
+        shell: pwsh
+        run: |
+          git clone --depth 1 --branch "${{ github.ref_name }}" "https://github.com/${{ github.repository }}.git" source
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
