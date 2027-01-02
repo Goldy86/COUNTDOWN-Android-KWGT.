@@ -13,9 +13,11 @@ jobs:
     runs-on: windows-latest
     defaults:
       run:
-        working-directory: desktop
+        working-directory: source/desktop
     steps:
       - uses: actions/checkout@v4
+        with:
+          path: source
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
@@ -27,5 +29,5 @@ jobs:
         uses: actions/upload-artifact@v4
         with:
           name: COUNTDOWN-Windows
-          path: desktop/dist/*.exe
+          path: source/desktop/dist/*.exe
           if-no-files-found: error
