@@ -1,0 +1,31 @@
+name: Build COUNTDOWN Desktop
+on:
+  workflow_dispatch:
+  push:
+    branches:
+      - feature/countdown-desktop
+    paths:
+      - 'desktop/**'
+      - 'app/src/main/assets/index.html'
+      - '.github/workflows/desktop.yml'
+jobs:
+  build-windows:
+    runs-on: windows-latest
+    defaults:
+      run:
+        working-directory: desktop
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Install dependencies
+        run: npm install
+      - name: Build Windows installer and portable app
+        run: npm run dist
+      - name: Upload Windows builds
+        uses: actions/upload-artifact@v4
+        with:
+          name: COUNTDOWN-Windows
+          path: desktop/dist/*.exe
+          if-no-files-found: error
